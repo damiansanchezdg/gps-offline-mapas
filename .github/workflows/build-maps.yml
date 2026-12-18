@@ -42,7 +42,16 @@ jobs:
       - name: Download OSM extract
         run: |
           mkdir -p build/data
-          curl -L "$PBF_URL" -o build/data/region.osm.pbf
+          curl -fSL --retry 6 --retry-delay 10 --retry-all-errors \
+            --connect-timeout 20 --max-time 600 \
+            -A "Mozilla/5.0 (compatible; RutaOfflineBuilder/1.0)" \
+            "$PBF_URL" -o build/data/region.osm.pbf || \
+          curl -fSL --retry 4 --retry-delay 10 --retry-all-errors \
+            --connect-timeout 20 --max-time 600 \
+            -A "Mozilla/5.0 (compatible; RutaOfflineBuilder/1.0)" \
+            "https://download.openstreetmap.fr/extracts/south-america/argentina-latest.osm.pbf" \
+            -o build/data/region.osm.pbf
+          ls -lh build/data/region.osm.pbf
 
       - name: Build SQLite FTS5 search database
         run: |
@@ -67,7 +76,6 @@ jobs:
             import.osm.ignored_highways: footway,cycleway,path,pedestrian,steps,track
             profiles:
               - name: car
-                custom_model_files: [car.json]
             profiles_ch:
               - profile: car
           EOF
