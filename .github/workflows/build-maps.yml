@@ -23,7 +23,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -76,6 +76,7 @@ jobs:
             import.osm.ignored_highways: footway,cycleway,path,pedestrian,steps,track
             profiles:
               - name: car
+                custom_model_files: []
             profiles_ch:
               - profile: car
           EOF
