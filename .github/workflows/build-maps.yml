@@ -1,0 +1,136 @@
+name: Build Offline Maps
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 1 * *'
+
+permissions:
+  contents: write
+
+env:
+  PBF_URL: https://download.geofabrik.de/south-america/argentina-latest.osm.pbf
+  PLANETILER_VERSION: v0.8.4
+  GH_VERSION: 9.1
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zip jq curl
+          pip install osmium
+
+      - name: Download OSM extract
+        run: |
+          mkdir -p build/data
+          curl -L "$PBF_URL" -o build/data/region.osm.pbf
+
+      - name: Build SQLite FTS5 search database
+        run: |
+          python scripts/build_search_db.py build/data/region.osm.pbf build/search.db
+
+      - name: Build PMTiles map (Planetiler)
+        run: |
+          curl -L "https://github.com/onthegomap/planetiler/releases/download/${PLANETILER_VERSION}/planetiler.jar" -o planetiler.jar
+          java -Xmx10g -jar planetiler.jar \
+            --osm-path=build/data/region.osm.pbf \
+            --output=build/map.pmtiles \
+            --force \
+            --download
+
+      - name: Build GraphHopper routing graph
+        run: |
+          curl -L "https://repo1.maven.org/maven2/com/graphhopper/graphhopper-web/${GH_VERSION}/graphhopper-web-${GH_VERSION}.jar" -o graphhopper.jar
+          cat << 'EOF' > gh-config.yml
+          graphhopper:
+            datareader.file: build/data/region.osm.pbf
+            graph.location: build/graph-cache
+            import.osm.ignored_highways: footway,cycleway,path,pedestrian,steps,track
+            profiles:
+              - name: car
+                custom_model_files: [car.json]
+            profiles_ch:
+              - profile: car
+          EOF
+          java -Xmx10g -jar graphhopper.jar import gh-config.yml
+          cd build && zip -r graph.zip graph-cache && cd ..
+
+      - name: Generate version.json manifest
+        id: manifest
+        run: |
+          VERSION=$(date -u +%Y.%m.%d)
+          UPDATED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+
+          MAP_SIZE=$(stat -c%s build/map.pmtiles)
+          MAP_SHA=$(sha256sum build/map.pmtiles | awk '{print $1}')
+
+          SEARCH_SIZE=$(stat -c%s build/search.db)
+          SEARCH_SHA=$(sha256sum build/search.db | awk '{print $1}')
+
+          GRAPH_SIZE=$(stat -c%s build/graph.zip)
+          GRAPH_SHA=$(sha256sum build/graph.zip | awk '{print $1}')
+
+          cat << EOF > build/version.json
+          {
+            "version": "${VERSION}",
+            "updated_at": "${UPDATED_AT}",
+            "files": {
+              "map": {
+                "filename": "map.pmtiles",
+                "size_bytes": ${MAP_SIZE},
+                "sha256": "${MAP_SHA}"
+              },
+              "search": {
+                "filename": "search.db",
+                "size_bytes": ${SEARCH_SIZE},
+                "sha256": "${SEARCH_SHA}"
+              },
+              "graph": {
+                "filename": "graph.zip",
+                "size_bytes": ${GRAPH_SIZE},
+                "sha256": "${GRAPH_SHA}"
+              }
+            }
+          }
+          EOF
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          cp build/version.json version.json
+
+      - name: Commit updated version.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          git diff --cached --quiet || git commit -m "chore: update version.json to ${{ steps.manifest.outputs.version }}"
+          git push
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: maps-${{ steps.manifest.outputs.version }}
+          name: Mapas ${{ steps.manifest.outputs.version }}
+          latest: true
+          files: |
+            build/map.pmtiles
+            build/search.db
+            build/graph.zip
+            build/version.json
