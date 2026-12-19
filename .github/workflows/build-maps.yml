@@ -69,7 +69,7 @@ jobs:
       - name: Build GraphHopper routing graph
         run: |
           curl -L "https://repo1.maven.org/maven2/com/graphhopper/graphhopper-web/${GH_VERSION}/graphhopper-web-${GH_VERSION}.jar" -o graphhopper.jar
-          cat << 'EOF' > car.json
+          cat << 'EOF' > custom_car.json
           {
             "speed": [
               { "if": "true", "multiply_by": "1.0" }
@@ -83,7 +83,7 @@ jobs:
             import.osm.ignored_highways: footway,cycleway,path,pedestrian,steps,track
             profiles:
               - name: car
-                custom_model_files: [car.json]
+                custom_model_files: [custom_car.json]
             profiles_ch:
               - profile: car
           EOF
