@@ -68,9 +68,12 @@ jobs:
 
       - name: Build GraphHopper routing graph
         run: |
-          curl -L "https://repo1.maven.org/maven2/com/graphhopper/graphhopper-web/${GH_VERSION}/graphhopper-web-${GH_VERSION}.jar" -o graphhopper.jar
+          curl -fSL "https://repo1.maven.org/maven2/com/graphhopper/graphhopper-web/${GH_VERSION}/graphhopper-web-${GH_VERSION}.jar" -o graphhopper.jar
           cat << 'EOF' > custom_car.json
           {
+            "priority": [
+              { "if": "true", "multiply_by": "1.0" }
+            ],
             "speed": [
               { "if": "true", "multiply_by": "1.0" }
             ]
@@ -80,6 +83,7 @@ jobs:
           graphhopper:
             datareader.file: build/data/region.osm.pbf
             graph.location: build/graph-cache
+            graph.encoded_values: car_access, car_average_speed, road_access
             import.osm.ignored_highways: footway,cycleway,path,pedestrian,steps,track
             profiles:
               - name: car
