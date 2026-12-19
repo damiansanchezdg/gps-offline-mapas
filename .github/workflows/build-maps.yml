@@ -59,7 +59,7 @@ jobs:
 
       - name: Build PMTiles map (Planetiler)
         run: |
-          curl -L "https://github.com/onthegomap/planetiler/releases/download/${PLANETILER_VERSION}/planetiler.jar" -o planetiler.jar
+          curl -fSL "https://github.com/onthegomap/planetiler/releases/download/${PLANETILER_VERSION}/planetiler.jar" -o planetiler.jar
           java -Xmx10g -jar planetiler.jar \
             --osm-path=build/data/region.osm.pbf \
             --output=build/map.pmtiles \
@@ -72,10 +72,11 @@ jobs:
           cat << 'EOF' > custom_car.json
           {
             "priority": [
-              { "if": "true", "multiply_by": "1.0" }
+              { "if": "!car_access", "multiply_by": "0" },
+              { "else": true, "multiply_by": "1" }
             ],
             "speed": [
-              { "if": "true", "multiply_by": "1.0" }
+              { "if": "true", "limit_to": "car_average_speed" }
             ]
           }
           EOF
