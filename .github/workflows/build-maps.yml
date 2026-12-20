@@ -73,7 +73,7 @@ jobs:
           {
             "priority": [
               { "if": "!car_access", "multiply_by": "0" },
-              { "else": true, "multiply_by": "1" }
+              { "else": {}, "multiply_by": "1" }
             ],
             "speed": [
               { "if": "true", "limit_to": "car_average_speed" }
