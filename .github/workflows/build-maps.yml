@@ -36,7 +36,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y zip jq curl
+          sudo apt-get install -y zip unzip jq curl
           pip install osmium
 
       - name: Download OSM extract
@@ -130,6 +130,13 @@ jobs:
           EOF
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           cp build/version.json version.json
+
+      - name: Validate artifacts before publishing
+        run: |
+          test -s build/map.pmtiles
+          test -s build/search.db
+          unzip -t build/graph.zip > /dev/null
+          jq empty build/version.json
 
       - name: Commit updated version.json
         run: |
