@@ -1,21 +1,21 @@
 {
-  "version": "2026.12.21",
-  "updated_at": "2026-12-21T19:03:33Z",
+  "version": "2027.01.01",
+  "updated_at": "2027-01-01T07:04:45Z",
   "files": {
     "map": {
       "filename": "map.pmtiles",
-      "size_bytes": 745119221,
-      "sha256": "379046e3ab5eb55d243e32d2271b5b524066eb17abc488031dfa9ed4b74799f4"
+      "size_bytes": 749117622,
+      "sha256": "9fa4d9b6d66674d2786e7d0f0ecfc202ac660bc1117a40bb5c5753f1eb951d40"
     },
     "search": {
       "filename": "search.db",
-      "size_bytes": 300900352,
-      "sha256": "2ee6d508bc5f5c4afadacd49329080e633e5668ceab6835097e1c21320335f84"
+      "size_bytes": 301330432,
+      "sha256": "af17585063d929d60b672d7a4ef52db0d535dc215f1ee6d1e70139a4e53e7b7f"
     },
     "graph": {
       "filename": "graph.zip",
-      "size_bytes": 194714732,
-      "sha256": "520b8c95517ebe15fbcd9d07685a44542c5980f4b2d9ea0fad2eec6a4ade434d"
+      "size_bytes": 194910885,
+      "sha256": "7b8204d31000a19baaeba6c45ea1f777dc8a81be783009bed39553d9a422aed4"
     }
   }
 }
